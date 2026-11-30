@@ -7,7 +7,7 @@ class FuzzyRule(nn.Module):
     """
     Fuzzy rule of the form: IF P1 AND P2 AND ... THEN weight
     """
-    def __init__(self, predicates: list[Predicate], rule_weight: float = 1.0):
+    def __init__(self, predicates: list[Predicate], rule_weight: float = -2.0):
         super().__init__()
         self.predicates = nn.ModuleList(predicates)
         # Trainable weight for the rule (how important it is for the final score)

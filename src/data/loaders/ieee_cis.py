@@ -10,7 +10,7 @@ class IEEECISLoader(BaseLoader):
     target_col = "isFraud"
     time_col = "TransactionDT"
 
-    # Колонки, которые в identity-файле
+    # Columns that are in the identity file
     IDENTITY_COLS = ["id_01", "id_02", "id_03", "id_04", "id_05", "id_06",
                      "id_07", "id_08", "id_09", "id_10", "id_11", "id_12",
                      "id_13", "id_14", "id_15", "id_16", "id_17", "id_18",
@@ -33,7 +33,7 @@ class IEEECISLoader(BaseLoader):
             if c in id_.columns:
                 id_[c] = id_[c].astype("category")
 
-        # Защита от повторного merge
+        # Protection from duplicate merge
         if any(c.startswith("id_") for c in tx.columns):
             df = tx
         else:

@@ -12,6 +12,8 @@ dependencies = [
     "fastparquet>=2026.9.0",
     "kaggle>=2.2.4",
     "pyarrow>=25.0.1",
+    "scikit-learn>=1.9.1",
+    "tqdm>=4.70.1",
 ]
 
 [project.scripts]
@@ -109,8 +111,8 @@ target-version = ["py310"]
 # Pytest
 # -------------------------------------------------------------------------------
 [tool.pytest.ini_options]
-# testpaths = ["tests"]
-pythonpath = ["src"]
+ testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-v --cov=src --cov-report=term-missing"
 
 # -------------------------------------------------------------------------------
@@ -126,4 +128,6 @@ ignore_missing_imports = true
 dev = [
     "kaggle>=2.2.4",
     "pandas>=3.0.6",
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
 ]

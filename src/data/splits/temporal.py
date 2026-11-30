@@ -1,8 +1,8 @@
-"""Time-based split для антифрода.
+"""Time-based split for fraud detection.
 
-Random split на временных данных → data leakage:
-модель видит будущее и «предсказывает» прошлое.
-В проде так не работает. Только temporal.
+Random split on temporal data → data leakage:
+model sees the future and "predicts" the past.
+In production, this doesn't work. Only temporal splits.
 """
 from dataclasses import dataclass
 
@@ -31,42 +31,37 @@ def temporal_split(
     test_size: float = 0.15,
     embargo: int = 0,
 ) -> TemporalSplit:
-    """
-    Разбить df по времени: train → val → test.
-
-    Args:
-        df: датафрейм (отсортируем сами)
-        time_col: колонка со временем
-        val_size: доля валидации
-        test_size: доля теста
-        embargo: секунды, которые выкидываем между сплитами
-
-    Returns:
-        TemporalSplit с train/val/test
-    """
     if val_size + test_size >= 1.0:
         raise ValueError("val_size + test_size must be < 1.0")
 
     df = df.sort_values(time_col).reset_index(drop=True)
     n = len(df)
 
-    test_start = int(n * (1 - test_size))
+    # Если test_size == 0, тест не создаем
+    if test_size > 0:
+        test_start = int(n * (1 - test_size))
+        test = df.iloc[test_start:].copy()
+    else:
+        test_start = n
+        test = df.iloc[0:0].copy()  # пустой датафрейм с теми же колонками
+
     val_start = int(n * (1 - test_size - val_size))
 
     train = df.iloc[:val_start].copy()
     val = df.iloc[val_start:test_start].copy()
-    test = df.iloc[test_start:].copy()
 
-    if embargo > 0:
+    # Embargo
+    if embargo > 0 and not test.empty:
         val_cutoff = train[time_col].max() - embargo
         test_cutoff = val[time_col].max() - embargo
         train = train[train[time_col] <= val_cutoff]
         val = val[(val[time_col] > val_cutoff) & (val[time_col] <= test_cutoff)]
         test = test[test[time_col] > test_cutoff]
 
-    assert train[time_col].max() < val[time_col].min(), \
-        "Leakage: train and val overlap in time"
-    assert val[time_col].max() < test[time_col].min(), \
-        "Leakage: val and test overlap in time"
+    # Проверки (только если сплит не пустой)
+    if not val.empty:
+        assert train[time_col].max() < val[time_col].min(), "Leakage: train and val overlap"
+    if not test.empty and not val.empty:
+        assert val[time_col].max() < test[time_col].min(), "Leakage: val and test overlap"
 
     return TemporalSplit(train=train, val=val, test=test)

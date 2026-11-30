@@ -16,3 +16,4 @@ data/processed/
 *.parquet
 *.zip
 scripts/
+uv.lock

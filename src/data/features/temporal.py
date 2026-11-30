@@ -1,7 +1,7 @@
-"""Временные фичи из TransactionDT.
+"""Temporal features from TransactionDT.
 
-TransactionDT — секунды от старта (86400 = 1 день).
-Нужно: hour, day_of_week, is_night.
+TransactionDT — seconds since the start (86400 = 1 day).
+Need: hour, day_of_week, is_night.
 """
 import numpy as np
 import pandas as pd
@@ -13,12 +13,12 @@ def add_temporal_features(
     start_offset: int = 86400,
 ) -> pd.DataFrame:
     """
-    Добавить hour, day_of_week, is_night.
+    Add hour, day_of_week, is_night.
 
     Args:
-        df: датафрейм с time_col
-        time_col: колонка со временем (секунды)
-        start_offset: сдвиг (первый день = 86400)
+        df: dataframe with time_col
+        time_col: column with time (seconds)
+        start_offset: offset (first day = 86400)
     """
     seconds = df[time_col] - start_offset
     seconds = seconds.clip(lower=0)

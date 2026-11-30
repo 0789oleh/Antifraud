@@ -5,7 +5,7 @@ import pandas as pd
 
 
 class BaseLoader(ABC):
-    """Абстрактный загрузчик датасета фрода."""
+    """Abstract loader for the fraud dataset."""
 
     name: str
     target_col: str = "is_fraud"
@@ -17,14 +17,14 @@ class BaseLoader(ABC):
 
     @abstractmethod
     def load_raw(self) -> pd.DataFrame:
-        """Загрузить сырые данные (скачать, если нужно)."""
+        """Load raw data (download if needed)."""
 
     @abstractmethod
     def get_schema(self) -> dict:
-        """Вернуть схему: типы колонок, категориальные, числовые."""
+        """Return the schema: column types, categorical, numerical."""
 
     def load(self) -> pd.DataFrame:
-        """Загрузить с кэшированием."""
+        """Load with caching."""
         cache_path = self.data_dir / f"{self.name}_processed.parquet"
         if self.cache and cache_path.exists():
             return pd.read_parquet(cache_path)
@@ -35,6 +35,6 @@ class BaseLoader(ABC):
         return df
 
     def _postprocess(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Общая постобработка: сортировка по времени, типы."""
+        """General postprocessing: sorting by time, types."""
         df = df.sort_values(self.time_col).reset_index(drop=True)
         return df

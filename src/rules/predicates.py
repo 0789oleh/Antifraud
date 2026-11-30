@@ -18,3 +18,19 @@ class Predicate(nn.Module):
         # Returning the probability that the feature falls into bin_idx
         # shape: (batch, 1)
         return x_discrete[:, self.feature_idx, self.bin_idx].unsqueeze(-1)
+
+
+class RangePredicate(nn.Module):
+    """
+    Проверяет, что фича попала в один из заданных бинов.
+    (Например, сумма в диапазоне мелких транзакций).
+    """
+    def __init__(self, feature_idx: int, bin_indices: list[int]):
+        super().__init__()
+        self.feature_idx = feature_idx
+        self.bin_indices = bin_indices
+
+    def forward(self, x_discrete: torch.Tensor) -> torch.Tensor:
+        # Суммируем вероятности нужных бинов
+        probs = x_discrete[:, self.feature_idx, self.bin_indices].sum(dim=-1)
+        return probs.unsqueeze(-1)

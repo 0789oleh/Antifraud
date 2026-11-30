@@ -6,7 +6,7 @@ from .base import BaseLoader
 
 class SyntheticLoader(BaseLoader):
     """
-    Генератор синтетических транзакций с известными правилами фрода.
+    Generator of synthetic transactions with known fraud rules.
 
     Ground truth rules:
         R1: amount > 1000 AND hour < 5
@@ -41,13 +41,13 @@ class SyntheticLoader(BaseLoader):
             "timestamp": np.sort(rng.uniform(0, 1e9, size=n)),
         })
 
-        # Ground truth логика
+        # Ground truth logic
         r1 = (df["amount"] > 1000) & (df["hour"] < 5)
         r2 = df["new_device"] & (df["geo_distance"] > 500)
         r3 = (df["velocity_1h"] > 5) & (df["amount"] > 500)
         df["is_fraud"] = (r1 | r2 | r3).astype(int)
 
-        # Шум: 10% меток переворачиваем, чтобы не было идеального сигнала
+        # Noise: 10% of labels are flipped to avoid a perfect signal
         noise_mask = rng.random(n) < 0.1
         df.loc[noise_mask, "is_fraud"] = 1 - df.loc[noise_mask, "is_fraud"]
 

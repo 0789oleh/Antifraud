@@ -77,6 +77,24 @@ src/
 └── inference/           # FastAPI serving (WIP)
 ```
 
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as FastAPI
+    participant M as Model
+    participant D as Discretizer
+    participant R as Rule Engine
+
+    C->>A: POST /predict {tx_data}
+    A->>M: forward(tx_tensor)
+    M->>D: discretize(features)
+    D-->>M: soft bins
+    M->>R: evaluate(bins)
+    R-->>M: rule scores
+    M-->>A: {prob, fired_rules}
+    A-->>C: {fraud_score: 0.87, rules: [...]}
+```
+
 ## Dataset
 
 

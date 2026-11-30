@@ -1,4 +1,4 @@
-"""Фабрика загрузчиков датасетов."""
+"""Factory for creating dataset loaders."""
 from .base import BaseLoader
 from .ieee_cis import IEEECISLoader
 # from .synthetic import SyntheticLoader
@@ -11,9 +11,9 @@ LOADERS: dict[str, type[BaseLoader]] = {
 
 def get_loader(name: str, **kwargs) -> BaseLoader:
     """
-    Вернуть загрузчик по имени.
+    Return a loader by name.
 
-    Пример:
+    Example:
         loader = get_loader("ieee_cis", data_dir="data/raw")
         df = loader.load()
     """

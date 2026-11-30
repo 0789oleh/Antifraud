@@ -1,17 +1,17 @@
 # src/models/neuro_symbolic.py
 import torch
 import torch.nn as nn
-from src.data.preprocessing.multi_discretizer import MultiFeatureDiscretizer
-from src.rules.engine import RuleEngine
-from src.rules.predicates import Predicate
-from src.rules.rule_layer import FuzzyRule
+from data.preprocessing.multi_discretizer import MultiFeatureDiscretizer
+
+from rules.engine import RuleEngine
+from rules.predicates import Predicate
+from rules.rule_layer import FuzzyRule
 
 
 class NeuroSymbolicFraudModel(nn.Module):
     """
-    Гибридная модель: Learnable Discretizer -> Rule Engine.
-    Пока без MLP-бэкбона (добавим позже), чтобы проверить, 
-    как чистые правила справляются с задачей.
+    Hybrid model: Learnable Discretizer -> Rule Engine.
+    Currently without MLP backbone (we'll add it later), to check how pure rules perform on the task.
     """
     def __init__(
         self, 
@@ -23,17 +23,17 @@ class NeuroSymbolicFraudModel(nn.Module):
         self.n_features = n_features
         self.n_bins = n_bins
         
-        # 1. Дискретизатор (превращает числа в soft-бины)
+        # 1. Discretizer (converts numbers to soft bins)
         self.discretizer = MultiFeatureDiscretizer(
             n_features=n_features, 
             n_bins=n_bins
         )
         
-        # 2. Инициализируем N правил случайным образом.
-        # (Позже мы сделаем так, чтобы правила обучались/индуцировались сами)
+        # 2. Initialize N rules randomly.
+        # (Later we will make rules learnable/inducible)
         rules = []
         for _ in range(n_rules):
-            # Каждое правило состоит из 2 предикатов (фича + бин)
+            # Each rule consists of 2 predicates (feature + bin)
             p1 = Predicate(
                 feature_idx=torch.randint(0, n_features, (1,)).item(),
                 bin_idx=torch.randint(0, n_bins, (1,)).item()
@@ -46,12 +46,14 @@ class NeuroSymbolicFraudModel(nn.Module):
             
         self.rule_engine = RuleEngine(rules)
         
-        # 3. Финальный слой (сигмоида) для получения вероятности [0, 1]
+        # 3. Final layer (sigmoid) for obtaining probability [0, 1]
         self.sigmoid = nn.Sigmoid()
+        self.bias = nn.Parameter(torch.tensor(0.0))
 
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        # x: (batch, n_features) — сырые числовые фичи
+        # x: (batch, n_features) — raw numerical features
         x_discrete = self.discretizer(x)     # (batch, n_features, n_bins)
         score, rule_outputs = self.rule_engine(x_discrete) # (batch, 1), (batch, n_rules)
+        score += self.bias
         prob = self.sigmoid(score)
         return prob, rule_outputs
