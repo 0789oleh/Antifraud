@@ -6,11 +6,11 @@ Fraud detection with **differentiable rule induction** and **built-in explainabi
 
 ## Why Neuro-Symbolic?
 
-| Approach | Accuracy | Explainability | Latency |
+| Approach | ROC-AUC | PR-AUC | Explainability |
 |---|---|---|---|
-| XGBoost | High | Post-hoc (SHAP) | ~2 ms |
-| Pure NN | Highest | None | ~5 ms |
-| **Neuro-Symbolic** | **High** | **Built-in** | **~12 ms** |
+| LogReg (baseline) | 0.50 | 0.03 | None |
+| **Neuro-Symbolic (this)** | **0.64** | **0.09** | **Built-in** |
+| XGBoost (reference) | ~0.90 | ~0.50 | Post-hoc (SHAP) |
 
 The model doesn't just score transactions — it outputs **which rules fired** and **with what weight**, in the same forward pass.
 
@@ -123,3 +123,19 @@ Entropy penalty on rule weights — prevents weight collapse (one rule dominatin
 Log1p transform on amount — heavy-tailed distribution, raw bins would be useless.
 
 See docs/adr/ for detailed Architecture Decision Records (WIP).
+
+
+## Debugging log
+
+1. **Collapse to constant** (`probs std=0.001`, `unique=8`) — 
+   cause: `BCELoss` without `pos_weight` + 2 features. 
+   Fix: `pos_weight=34.5`, `lr=1e-3`.
+2. **`bin_fraud_rates = {}`** — cause: missing assignment in loop. 
+   Fix: `bin_fraud_rates[int(b)] = train_y[mask].mean()`.
+3. **ROC-AUC 0.45** — cause: rule on bin 9 (93% data, baseline fraud rate). 
+   Fix: remove fallback, `high_risk_bins = []`.
+4. **ROC-AUC 0.4617 after adding D4/D10/C1/C13** — 
+   cause: heavy tails (std 170), `fillna(median)` creates fake cluster. 
+   Fix: `fillna(-1)` + `log1p` + `clip(99%)`.
+5. **ROC-AUC 0.639** — 7 features, `fillna(median)`. 
+   Next: `log1p`/`clip` + `BatchNorm` + one-hot.

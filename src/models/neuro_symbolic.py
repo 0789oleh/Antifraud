@@ -28,6 +28,12 @@ class NeuroSymbolicFraudModel(nn.Module):
             n_features=n_features, 
             n_bins=n_bins
         )
+
+        self.mlp = nn.Sequential(
+            nn.Linear(n_features, 32),
+            nn.ReLU(),
+            nn.Linear(32, 1),
+        )
         
         # 2. Initialize N rules randomly.
         # (Later we will make rules learnable/inducible)
@@ -45,6 +51,7 @@ class NeuroSymbolicFraudModel(nn.Module):
             rules.append(FuzzyRule([p1, p2]))
             
         self.rule_engine = RuleEngine(rules)
+        self.input_bn = nn.BatchNorm1d(n_features)
         
         # 3. Final layer (sigmoid) for obtaining probability [0, 1]
         self.sigmoid = nn.Sigmoid()
@@ -53,7 +60,8 @@ class NeuroSymbolicFraudModel(nn.Module):
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         # x: (batch, n_features) — raw numerical features
         x_discrete = self.discretizer(x)     # (batch, n_features, n_bins)
-        score, rule_outputs = self.rule_engine(x_discrete) # (batch, 1), (batch, n_rules)
-        score += self.bias
-        prob = self.sigmoid(score)
+        logits_mlp = self.mlp(x)                  # (batch, 1)
+        score, rule_outputs = self.rule_engine(x_discrete)
+        logits = logits_mlp + score + self.bias   # гибрид
+        prob = self.sigmoid(logits)
         return prob, rule_outputs
