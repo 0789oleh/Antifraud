@@ -18,13 +18,11 @@ The model doesn't just score transactions — it outputs **which rules fired** a
 
 🚧 In active development. Milestones:
 
-- [x] Data loading (IEEE-CIS ~590k transactions, synthetic)
-- [x] Temporal split with embargo (no leakage)
-- [x] Learnable discretizer with quantile init
-- [x] Temporal features (hour, is_night, velocity)
-- [ ] Rule learner (WIP)
-- [ ] Training pipeline
-- [ ] Serving API (FastAPI)
+- [x] Data loading (IEEE-CIS, 50k subset)
+- [x] Temporal split
+- [x] Learnable discretizer
+- [x] MLP backbone (ROC-AUC 0.753)
+- [ ] Rule learner (disabled: hour-bins no signal, max 1.35× baseline)
 - [ ] Streamlit demo
 
 ## Quickstart
@@ -127,15 +125,10 @@ See docs/adr/ for detailed Architecture Decision Records (WIP).
 
 ## Debugging log
 
-1. **Collapse to constant** (`probs std=0.001`, `unique=8`) — 
-   cause: `BCELoss` without `pos_weight` + 2 features. 
-   Fix: `pos_weight=34.5`, `lr=1e-3`.
-2. **`bin_fraud_rates = {}`** — cause: missing assignment in loop. 
-   Fix: `bin_fraud_rates[int(b)] = train_y[mask].mean()`.
-3. **ROC-AUC 0.45** — cause: rule on bin 9 (93% data, baseline fraud rate). 
-   Fix: remove fallback, `high_risk_bins = []`.
-4. **ROC-AUC 0.4617 after adding D4/D10/C1/C13** — 
-   cause: heavy tails (std 170), `fillna(median)` creates fake cluster. 
-   Fix: `fillna(-1)` + `log1p` + `clip(99%)`.
-5. **ROC-AUC 0.639** — 7 features, `fillna(median)`. 
-   Next: `log1p`/`clip` + `BatchNorm` + one-hot.
+1. **Collapse to constant** (`probs std=0.001`, `unique=8`) — cause: BCELoss without pos_weight + 2 features. Fix: MLP backbone + `D1`.
+2. **`bin_fraud_rates = {}`** — cause: missing assignment. Fix: `bin_fraud_rates[int(b)] = ...`.
+3. **ROC-AUC 0.45** — cause: rule on bin 9 (93% data, baseline rate). Fix: remove fallback, `high_risk_bins = []`.
+4. **ROC-AUC 0.4617 after adding D4/D10/C1/C13** — cause: heavy tails (std 170), `fillna(median)` creates fake cluster. Fix: `fillna(-1)` + `log1p` + `clip(99%)`.
+5. **ROC-AUC 0.639** — 7 features, `fillna(median)`.
+6. **ROC-AUC 0.753** — 12 features: `log_amt`, `log_D*`, `log_C*`, `ProductCD` one-hot.
+7. **ROC-AUC 0.72 after `card6`** — cause: multicollinearity with `ProductCD` (credit ↔ card-not-present). Fix: remove `card6` or use interaction.

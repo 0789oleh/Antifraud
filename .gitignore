@@ -15,5 +15,4 @@ data/processed/
 *.csv
 *.parquet
 *.zip
-scripts/
 uv.lock
